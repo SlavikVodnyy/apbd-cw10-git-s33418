@@ -1,0 +1,19 @@
+<div class="api-error" role="alert">
+    <strong>@Title</strong>
+    <p>@Message</p>
+    @if (Retry.HasDelegate)
+    {
+        <button class="secondary-button" type="button" @onclick="Retry">Try again</button>
+    }
+</div>
+
+@code {
+    [Parameter]
+    public string Title { get; set; } = "API error";
+
+    [Parameter]
+    public string Message { get; set; } = "The API did not respond correctly.";
+
+    [Parameter]
+    public EventCallback Retry { get; set; }
+}

@@ -1,0 +1,212 @@
+@page "/students/{Id:int}"
+@implements IAsyncDisposable
+@inject StudentsApiClient ApiClient
+@inject ObservedStudentsState ObservedState
+@inject IJSRuntime JsRuntime
+
+<PageTitle>Student details</PageTitle>
+
+@if (isLoading)
+{
+    <LoadingPanel Message="Loading student details..." />
+}
+else if (errorMessage is not null)
+{
+    <ApiError Message="@errorMessage" Retry="LoadStudentAsync" />
+}
+else if (details is null)
+{
+    <ApiError Title="Not found" Message="The selected student does not exist." />
+}
+else
+{
+    <section class="page-header">
+        <div>
+            <h1>@details.Student.FirstName @details.Student.LastName</h1>
+            <p>@details.Student.IndexNumber · semester @details.Student.Semester</p>
+        </div>
+        <button class="secondary-button" type="button" @onclick="() => ObservedState.Toggle(details.Student)">
+            @(ObservedState.Contains(details.Student.Id) ? "Remove observation" : "Observe student")
+        </button>
+    </section>
+
+    <ErrorBoundary>
+        <ChildContent>
+            <section class="details-grid">
+                <div class="info-panel">
+                    <h2>Contact</h2>
+                    <dl>
+                        <dt>Email</dt>
+                        <dd>@details.Student.Email</dd>
+                        <dt>Index</dt>
+                        <dd>@details.Student.IndexNumber</dd>
+                        <dt>Semester</dt>
+                        <dd>@details.Student.Semester</dd>
+                    </dl>
+                    <button class="secondary-button" type="button" @onclick="CopyEmailAsync">
+                        Copy email
+                    </button>
+                    @if (copyMessage is not null)
+                    {
+                        <p class="success-message">@copyMessage</p>
+                    }
+                </div>
+
+                <div class="info-panel">
+                    <h2>Assign course</h2>
+                    @if (coursesError is not null)
+                    {
+                        <ApiError Message="@coursesError" />
+                    }
+                    else
+                    {
+                        <EditForm Model="assignRequest" OnValidSubmit="AssignCourseAsync" FormName="assign-course" class="compact-form">
+                            <DataAnnotationsValidator />
+                            <label>
+                                Course
+                                <InputSelect @bind-Value="assignRequest.CourseId">
+                                    <option value="0">Choose a course</option>
+                                    @foreach (var course in courses)
+                                    {
+                                        <option value="@course.Id">@course.Name (@course.Ects ECTS)</option>
+                                    }
+                                </InputSelect>
+                                <ValidationMessage For="@(() => assignRequest.CourseId)" />
+                            </label>
+                            <button class="primary-button" type="submit" disabled="@isAssigning">
+                                @(isAssigning ? "Assigning..." : "Assign course")
+                            </button>
+                        </EditForm>
+                    }
+                </div>
+            </section>
+
+            <section class="info-panel">
+                <h2>Assigned courses</h2>
+                <DataTable Items="details.Courses" EmptyColspan="4" EmptyText="No courses assigned yet.">
+                    <Header>
+                        <tr>
+                            <th>Name</th>
+                            <th>ECTS</th>
+                            <th>Assigned at</th>
+                            <th></th>
+                        </tr>
+                    </Header>
+                    <Row Context="course">
+                        <tr>
+                            <td>@course.Name</td>
+                            <td>@course.Ects</td>
+                            <td>@course.AssignedAt.LocalDateTime.ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>Active</td>
+                        </tr>
+                    </Row>
+                </DataTable>
+            </section>
+        </ChildContent>
+        <ErrorContent>
+            <ApiError Title="Rendering error" Message="The details panel could not be rendered." />
+        </ErrorContent>
+    </ErrorBoundary>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private StudentDetailsDto? details;
+    private IReadOnlyList<CourseDto> courses = [];
+    private readonly AssignCourseRequest assignRequest = new();
+    private bool isLoading = true;
+    private bool isAssigning;
+    private string? errorMessage;
+    private string? coursesError;
+    private string? copyMessage;
+    private IJSObjectReference? clipboardModule;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            courses = await ApiClient.GetCoursesAsync();
+        }
+        catch (Exception exception)
+        {
+            coursesError = $"Could not load courses. Details: {exception.Message}";
+        }
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        return LoadStudentAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            clipboardModule = await JsRuntime.InvokeAsync<IJSObjectReference>(
+                "import",
+                "./js/clipboard.js");
+        }
+    }
+
+    private async Task LoadStudentAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+        copyMessage = null;
+
+        try
+        {
+            details = await ApiClient.GetStudentAsync(Id);
+        }
+        catch (Exception exception)
+        {
+            errorMessage = $"Could not load student details. Check whether the API is running. Details: {exception.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task AssignCourseAsync()
+    {
+        isAssigning = true;
+        errorMessage = null;
+
+        try
+        {
+            await ApiClient.AssignCourseAsync(Id, assignRequest);
+            assignRequest.CourseId = 0;
+            await LoadStudentAsync();
+        }
+        catch (Exception exception)
+        {
+            errorMessage = $"Could not assign the course. Details: {exception.Message}";
+        }
+        finally
+        {
+            isAssigning = false;
+        }
+    }
+
+    private async Task CopyEmailAsync()
+    {
+        if (details is null || clipboardModule is null)
+        {
+            return;
+        }
+
+        await clipboardModule.InvokeVoidAsync("copyText", details.Student.Email);
+        copyMessage = "Email copied to clipboard.";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (clipboardModule is not null)
+        {
+            await clipboardModule.DisposeAsync();
+        }
+    }
+}

@@ -1,0 +1,9 @@
+<div class="loading-panel" role="status">
+    <span class="spinner"></span>
+    <span>@Message</span>
+</div>
+
+@code {
+    [Parameter]
+    public string Message { get; set; } = "Loading...";
+}

@@ -1,0 +1,25 @@
+@page "/"
+
+<PageTitle>Student Panel</PageTitle>
+
+<section class="page-header">
+    <div>
+        <h1>Student Panel</h1>
+        <p>A small Blazor panel for student and course management.</p>
+    </div>
+</section>
+
+<div class="action-grid">
+    <NavLink class="action-tile" href="/students">
+        <strong>Students</strong>
+        <span>Open the API-backed student list.</span>
+    </NavLink>
+    <NavLink class="action-tile" href="/students/create">
+        <strong>Create student</strong>
+        <span>Add a validated student record.</span>
+    </NavLink>
+    <NavLink class="action-tile" href="/observed">
+        <strong>Observed</strong>
+        <span>Review students stored in shared state.</span>
+    </NavLink>
+</div>

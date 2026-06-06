@@ -1,0 +1,43 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject StudentPanel.Blazor.Services.ObservedStudentsState ObservedState
+
+<div class="app-shell">
+    <aside class="sidebar">
+        <div class="brand">Student Panel</div>
+        <nav class="nav-menu">
+            <NavLink href="/" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink href="/students">Students</NavLink>
+            <NavLink href="/students/create">Create student</NavLink>
+            <NavLink href="/observed">Observed</NavLink>
+        </nav>
+    </aside>
+
+    <div class="main-area">
+        <header class="top-bar">
+            <span>Observed students</span>
+            <strong>@ObservedState.Count</strong>
+        </header>
+        <main class="content">
+            @Body
+        </main>
+    </div>
+</div>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">x</a>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        ObservedState.Changed += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        ObservedState.Changed -= StateHasChanged;
+    }
+}

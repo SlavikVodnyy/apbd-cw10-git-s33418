@@ -1,0 +1,90 @@
+@page "/students"
+@inject StudentsApiClient ApiClient
+@inject ObservedStudentsState ObservedState
+
+<PageTitle>Students</PageTitle>
+
+<section class="page-header">
+    <div>
+        <h1>Students</h1>
+        <p>Manage student records and observation state.</p>
+    </div>
+    <NavLink class="primary-button" href="/students/create">Create student</NavLink>
+</section>
+
+@if (isLoading)
+{
+    <LoadingPanel Message="Loading students from the API..." />
+}
+else if (errorMessage is not null)
+{
+    <ApiError Message="@errorMessage" Retry="LoadStudentsAsync" />
+}
+else
+{
+    <ErrorBoundary>
+        <ChildContent>
+            <DataTable Items="students" EmptyColspan="7" EmptyText="No students have been created yet.">
+                <Header>
+                    <tr>
+                        <th>Index</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Semester</th>
+                        <th>Status</th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </Header>
+                <Row Context="student">
+                    <tr>
+                        <td>@student.IndexNumber</td>
+                        <td>@student.FirstName @student.LastName</td>
+                        <td>@student.Email</td>
+                        <td>@student.Semester</td>
+                        <td>@(ObservedState.Contains(student.Id) ? "Observed" : "Regular")</td>
+                        <td><NavLink href="@($"/students/{student.Id}")">Details</NavLink></td>
+                        <td>
+                            <button class="secondary-button" type="button" @onclick="() => ObservedState.Toggle(student)">
+                                @(ObservedState.Contains(student.Id) ? "Unobserve" : "Observe")
+                            </button>
+                        </td>
+                    </tr>
+                </Row>
+            </DataTable>
+        </ChildContent>
+        <ErrorContent>
+            <ApiError Title="Rendering error" Message="The student table could not be rendered." />
+        </ErrorContent>
+    </ErrorBoundary>
+}
+
+@code {
+    private IReadOnlyList<StudentDto> students = [];
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    protected override Task OnInitializedAsync()
+    {
+        return LoadStudentsAsync();
+    }
+
+    private async Task LoadStudentsAsync()
+    {
+        isLoading = true;
+        errorMessage = null;
+
+        try
+        {
+            students = await ApiClient.GetStudentsAsync();
+        }
+        catch (Exception exception)
+        {
+            errorMessage = $"Could not load students. Check whether the API is running. Details: {exception.Message}";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

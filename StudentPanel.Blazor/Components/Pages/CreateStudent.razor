@@ -1,0 +1,82 @@
+@page "/students/create"
+@inject StudentsApiClient ApiClient
+@inject NavigationManager Navigation
+
+<PageTitle>Create student</PageTitle>
+
+<section class="page-header">
+    <div>
+        <h1>Create student</h1>
+        <p>Use the validated form to create a new record.</p>
+    </div>
+</section>
+
+@if (errorMessage is not null)
+{
+    <ApiError Message="@errorMessage" />
+}
+
+<EditForm Model="request" OnValidSubmit="CreateAsync" FormName="create-student" class="form-panel">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <label>
+        Index number
+        <InputText @bind-Value="request.IndexNumber" />
+        <ValidationMessage For="@(() => request.IndexNumber)" />
+    </label>
+
+    <label>
+        First name
+        <InputText @bind-Value="request.FirstName" />
+        <ValidationMessage For="@(() => request.FirstName)" />
+    </label>
+
+    <label>
+        Last name
+        <InputText @bind-Value="request.LastName" />
+        <ValidationMessage For="@(() => request.LastName)" />
+    </label>
+
+    <label>
+        Email
+        <InputText @bind-Value="request.Email" />
+        <ValidationMessage For="@(() => request.Email)" />
+    </label>
+
+    <label>
+        Semester
+        <InputNumber @bind-Value="request.Semester" />
+        <ValidationMessage For="@(() => request.Semester)" />
+    </label>
+
+    <button class="primary-button" type="submit" disabled="@isSaving">
+        @(isSaving ? "Creating..." : "Create student")
+    </button>
+</EditForm>
+
+@code {
+    private readonly CreateStudentRequest request = new();
+    private bool isSaving;
+    private string? errorMessage;
+
+    private async Task CreateAsync()
+    {
+        isSaving = true;
+        errorMessage = null;
+
+        try
+        {
+            var student = await ApiClient.CreateStudentAsync(request);
+            Navigation.NavigateTo($"/students/{student.Id}");
+        }
+        catch (Exception exception)
+        {
+            errorMessage = $"Could not create the student. Details: {exception.Message}";
+        }
+        finally
+        {
+            isSaving = false;
+        }
+    }
+}

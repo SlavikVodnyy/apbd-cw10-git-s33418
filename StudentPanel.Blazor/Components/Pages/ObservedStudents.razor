@@ -1,0 +1,36 @@
+@page "/observed"
+@inject ObservedStudentsState ObservedState
+
+<PageTitle>Observed students</PageTitle>
+
+<section class="page-header">
+    <div>
+        <h1>Observed students</h1>
+        <p>Students stored in shared application state.</p>
+    </div>
+</section>
+
+<DataTable Items="ObservedState.Students" EmptyColspan="5" EmptyText="No students are observed.">
+    <Header>
+        <tr>
+            <th>Index</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th></th>
+            <th></th>
+        </tr>
+    </Header>
+    <Row Context="student">
+        <tr>
+            <td>@student.IndexNumber</td>
+            <td>@student.FirstName @student.LastName</td>
+            <td>@student.Email</td>
+            <td><NavLink href="@($"/students/{student.Id}")">Details</NavLink></td>
+            <td>
+                <button class="secondary-button" type="button" @onclick="() => ObservedState.Remove(student.Id)">
+                    Remove
+                </button>
+            </td>
+        </tr>
+    </Row>
+</DataTable>

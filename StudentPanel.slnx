@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="StudentPanel.Api/StudentPanel.Api.csproj" />
+  <Project Path="StudentPanel.Blazor/StudentPanel.Blazor.csproj" />
+</Solution>
